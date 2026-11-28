@@ -379,16 +379,18 @@ Session::Session(not_null<Main::Session*> session)
 		notifyUnreadBadgeChanged();
 	}, _lifetime);
 
-	const auto &unreadOnTop = base::options::lookup<bool>(
+	const auto unreadOnTop = &base::options::lookup<bool>(
 		Dialogs::kOptionDialogsUnreadOnTop);
 	const auto refreshUnreadSort = [=] {
-		_dialogsUnreadOnTop = unreadOnTop.value()
+		_dialogsUnreadOnTop = unreadOnTop->value()
 			|| SolarSettings::getInstance().unreadChatsFirst();
 		refreshChatListUnreadOnTop();
 	};
-	_dialogsUnreadOnTop = unreadOnTop.value()
+	_dialogsUnreadOnTop = unreadOnTop->value()
 		|| SolarSettings::getInstance().unreadChatsFirst();
-	unreadOnTop.changes() | rpl::on_next(refreshUnreadSort, _lifetime);
+	unreadOnTop->changes()
+		| rpl::to_empty
+		| rpl::on_next(refreshUnreadSort, _lifetime);
 	SolarSettings::getInstance().unreadChatsFirstChanges(
 	) | rpl::to_empty | rpl::on_next(refreshUnreadSort, _lifetime);
 

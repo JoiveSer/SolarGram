@@ -507,9 +507,9 @@ void BuildMessageQoL(SectionBuilder &builder, SolarSectionBuilder &solar) {
 	builder.addButton({
 		.id = u"solar/streakMinDays"_q,
 		.title = tr::solar_StreakMinDays(),
+		.st = &st::settingsButtonNoIcon,
 		.label = SolarSettings::getInstance().streakMinDaysValue()
 			| rpl::map([](int v) { return QString::number(v); }),
-		.st = &st::settingsButtonNoIcon,
 		.onClick = [controller = builder.controller()] {
 			if (!controller) return;
 			const auto values = std::vector<int>{ 1, 2, 3, 5, 7 };

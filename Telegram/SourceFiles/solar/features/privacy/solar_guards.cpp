@@ -377,16 +377,16 @@ void SetChatStreakManual(
 	const auto did = getDialogIdFromPeer(peer);
 	const auto today = TodayJulianDay();
 	const auto clampedCurrent = std::max(0, current);
-	auto streak = SolarDatabase::getChatStreak(uid, did).value_or(ChatStreak{
-		.fakeId = 0,
-		.userId = uid,
-		.dialogId = did,
-		.currentStreak = 0,
-		.bestStreak = 0,
-		.lastOutDay = 0,
-		.lastInDay = 0,
-		.lastStreakDay = 0,
-	});
+	ChatStreak emptyStreak{};
+	emptyStreak.fakeId = 0;
+	emptyStreak.userId = uid;
+	emptyStreak.dialogId = did;
+	emptyStreak.currentStreak = 0;
+	emptyStreak.bestStreak = 0;
+	emptyStreak.lastOutDay = 0;
+	emptyStreak.lastInDay = 0;
+	emptyStreak.lastStreakDay = 0;
+	auto streak = SolarDatabase::getChatStreak(uid, did).value_or(emptyStreak);
 	streak.currentStreak = clampedCurrent;
 	streak.bestStreak = std::max({ streak.bestStreak, best, clampedCurrent });
 	streak.lastOutDay = today;
@@ -942,12 +942,13 @@ void ShowStreaksManagerBox(
 			for (const auto &entry : all) {
 				PeerData *peer = nullptr;
 				if (entry.dialogId > 0) {
-					peer = session->data().peerLoaded(peerFromUser(entry.dialogId));
+					peer = session->data().peerLoaded(
+						peerFromUser(UserId(static_cast<BareId>(entry.dialogId))));
 				} else if (entry.dialogId < 0) {
-					const auto raw = static_cast<uint64>(-entry.dialogId);
-					peer = session->data().peerLoaded(peerFromChannel(raw));
+					const auto raw = static_cast<BareId>(-entry.dialogId);
+					peer = session->data().peerLoaded(peerFromChannel(ChannelId(raw)));
 					if (!peer) {
-						peer = session->data().peerLoaded(peerFromChat(raw));
+						peer = session->data().peerLoaded(peerFromChat(ChatId(raw)));
 					}
 				}
 				const auto name = peer

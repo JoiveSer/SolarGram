@@ -17,6 +17,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 
 // SolarGram includes
+#include "solar/solar_settings.h"
 #include "solar/utils/telegram_helpers.h"
 
 
@@ -156,6 +157,10 @@ void WebpageResolver::request(const QString &link, bool force) {
 		_cache.emplace(link, nullptr);
 		_resolved.fire_copy(link);
 	};
+	if (SolarSettings::getInstance().disableLinkPreviews()) {
+		fail();
+		return;
+	}
 	_requestLink = link;
 	_requestId = _api.request(
 		MTPmessages_GetWebPagePreview(

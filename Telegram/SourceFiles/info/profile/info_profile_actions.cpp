@@ -2033,18 +2033,36 @@ Section DetailsFiller::makeInfo() {
 			});
 		}
 	}
-	if (!_topic) {
-		if (const auto streak = SolarFeatures::Guards::GetStreakInfo(_peer);
-				streak.current > 0 || streak.best > 0) {
+	if (!_topic && SolarFeatures::Guards::IsStreakEligible(_peer)) {
+		const auto controller = _controller->parentController();
+		const auto peer = _peer;
+		auto streakText = rpl::combine(
+			SolarSettings::getInstance().chatStreaksEnabledValue(),
+			SolarSettings::getInstance().streaksVersionValue()
+		) | rpl::map([peer](bool enabled, int) {
+			if (!enabled) {
+				return TextWithEntities();
+			}
+			const auto streak = SolarFeatures::Guards::GetStreakInfo(peer);
 			const auto flame = QString::fromUtf8("\xF0\x9F\x94\xA5 ");
-			const auto text = (streak.best > streak.current)
-				? (flame + tr::solar_ChatStreakDaysWithBest(tr::now).arg(streak.current).arg(streak.best))
-				: (flame + tr::solar_ChatStreakDays(tr::now).arg(streak.current));
-			addInfoOneLine(
-				tr::solar_ChatStreakProfileLabel(),
-				rpl::single(TextWithEntities{ text }),
-				QString());
-		}
+			const auto raw = (streak.current > 0 || streak.best > 0)
+				? ((streak.best > streak.current)
+					? (flame + tr::solar_ChatStreakDaysWithBest(tr::now).arg(streak.current).arg(streak.best))
+					: (flame + tr::solar_ChatStreakDays(tr::now).arg(streak.current)))
+				: tr::solar_ChatStreakEmptyEdit(tr::now);
+			return tr::link(raw, u"internal:solar_edit_streak"_q);
+		});
+		const auto streakLine = addInfoOneLine(
+			tr::solar_ChatStreakProfileLabel(),
+			std::move(streakText),
+			QString());
+		const auto weakCtrl = base::make_weak(controller);
+		streakLine.text->setClickHandlerFilter([=](auto &&...) {
+			if (const auto c = weakCtrl.get()) {
+				SolarFeatures::Guards::ShowStreakEditorBox(c, peer);
+			}
+			return false;
+		});
 	}
 	raw->toggleOn(tracker.atLeastOneShownValue());
 	raw->finishAnimating();

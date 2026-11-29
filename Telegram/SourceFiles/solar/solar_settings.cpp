@@ -1915,7 +1915,70 @@ void SolarSettings::setUnreadChatsFirst(bool val) {
 void SolarSettings::setChatStreaksEnabled(bool val) {
 	if (_chatStreaksEnabled.current() == val) return;
 	_chatStreaksEnabled = val;
+	_streaksVersion = _streaksVersion.current() + 1;
 	repaintApp();
+	save();
+}
+
+void SolarSettings::setStreakMinDays(int val) {
+	const auto clamped = std::clamp(val, 1, 30);
+	if (_streakMinDays.current() == clamped) return;
+	_streakMinDays = clamped;
+	_streaksVersion = _streaksVersion.current() + 1;
+	repaintApp();
+	save();
+}
+
+void SolarSettings::setStreakOnlyPrivate(bool val) {
+	if (_streakOnlyPrivate.current() == val) return;
+	_streakOnlyPrivate = val;
+	_streaksVersion = _streaksVersion.current() + 1;
+	repaintApp();
+	save();
+}
+
+void SolarSettings::setStreakPinned(int64 dialogId, bool pinned) {
+	if (!dialogId) return;
+	auto changed = false;
+	if (pinned) {
+		changed = _streakPinnedDialogs.insert(dialogId).second;
+	} else {
+		changed = _streakPinnedDialogs.erase(dialogId) > 0;
+	}
+	if (changed) {
+		_streaksVersion = _streaksVersion.current() + 1;
+		repaintApp();
+		save();
+	}
+}
+
+void SolarSettings::clearStreakPinned() {
+	if (_streakPinnedDialogs.empty()) return;
+	_streakPinnedDialogs.clear();
+	_streaksVersion = _streaksVersion.current() + 1;
+	repaintApp();
+	save();
+}
+
+void SolarSettings::bumpStreaksVersion() {
+	_streaksVersion = _streaksVersion.current() + 1;
+}
+
+void SolarSettings::setAutoRejectSecretChats(bool val) {
+	if (_autoRejectSecretChats.current() == val) return;
+	_autoRejectSecretChats = val;
+	save();
+}
+
+void SolarSettings::setDisableLinkPreviews(bool val) {
+	if (_disableLinkPreviews.current() == val) return;
+	_disableLinkPreviews = val;
+	save();
+}
+
+void SolarSettings::setOutgoingNoForwards(bool val) {
+	if (_outgoingNoForwards.current() == val) return;
+	_outgoingNoForwards = val;
 	save();
 }
 
@@ -2116,6 +2179,12 @@ void to_json(nlohmann::json &j, const SolarSettings &s) {
 		{"hideGiftsUi", s._hideGiftsUi.current()},
 		{"unreadChatsFirst", s._unreadChatsFirst.current()},
 		{"chatStreaksEnabled", s._chatStreaksEnabled.current()},
+		{"streakMinDays", s._streakMinDays.current()},
+		{"streakOnlyPrivate", s._streakOnlyPrivate.current()},
+		{"streakPinnedDialogs", s._streakPinnedDialogs},
+		{"autoRejectSecretChats", s._autoRejectSecretChats.current()},
+		{"disableLinkPreviews", s._disableLinkPreviews.current()},
+		{"outgoingNoForwards", s._outgoingNoForwards.current()},
 		{"storyAutoHideEnabled", s._storyAutoHideEnabled.current()},
 		{"channelAutoBanEnabled", s._channelAutoBanEnabled.current()},
 		{"savingExclusions", s._savingExclusions},
@@ -2306,6 +2375,12 @@ void from_json(const nlohmann::json &j, SolarSettings &s) {
 	s._hideGiftsUi = j.value("hideGiftsUi", defaults._hideGiftsUi.current());
 	s._unreadChatsFirst = j.value("unreadChatsFirst", defaults._unreadChatsFirst.current());
 	s._chatStreaksEnabled = j.value("chatStreaksEnabled", defaults._chatStreaksEnabled.current());
+	s._streakMinDays = std::clamp(j.value("streakMinDays", defaults._streakMinDays.current()), 1, 30);
+	s._streakOnlyPrivate = j.value("streakOnlyPrivate", defaults._streakOnlyPrivate.current());
+	s._streakPinnedDialogs = j.value("streakPinnedDialogs", defaults._streakPinnedDialogs);
+	s._autoRejectSecretChats = j.value("autoRejectSecretChats", defaults._autoRejectSecretChats.current());
+	s._disableLinkPreviews = j.value("disableLinkPreviews", defaults._disableLinkPreviews.current());
+	s._outgoingNoForwards = j.value("outgoingNoForwards", defaults._outgoingNoForwards.current());
 	s._storyAutoHideEnabled = j.value("storyAutoHideEnabled", defaults._storyAutoHideEnabled.current());
 	s._channelAutoBanEnabled = j.value("channelAutoBanEnabled", defaults._channelAutoBanEnabled.current());
 	s._savingExclusions = j.value("savingExclusions", defaults._savingExclusions);

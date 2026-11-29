@@ -37,8 +37,20 @@ enum class BlacklistKind {
 };
 
 void ObserveChatMessageForStreak(not_null<HistoryItem*> item);
+[[nodiscard]] bool IsStreakEligible(not_null<PeerData*> peer);
 [[nodiscard]] StreakInfo GetStreakInfo(not_null<PeerData*> peer);
 [[nodiscard]] QString FormatStreakBadge(not_null<PeerData*> peer);
+void SetChatStreakManual(
+	not_null<PeerData*> peer,
+	int current,
+	int best,
+	bool pinned);
+void ResetChatStreak(not_null<PeerData*> peer);
+void ShowStreakEditorBox(
+	not_null<Window::SessionController*> controller,
+	not_null<PeerData*> peer);
+void ShowStreaksManagerBox(
+	not_null<Window::SessionController*> controller);
 
 void ObserveSelfStory(not_null<Data::Story*> story);
 int ApplyStoryHideToAllSelfStories(not_null<Main::Session*> session);

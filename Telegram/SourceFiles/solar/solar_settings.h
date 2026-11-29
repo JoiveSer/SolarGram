@@ -546,6 +546,15 @@ public:
 	[[nodiscard]] bool hideGiftsUi() const { return _hideGiftsUi.current(); }
 	[[nodiscard]] bool unreadChatsFirst() const { return _unreadChatsFirst.current(); }
 	[[nodiscard]] bool chatStreaksEnabled() const { return _chatStreaksEnabled.current(); }
+	[[nodiscard]] int streakMinDays() const { return _streakMinDays.current(); }
+	[[nodiscard]] bool streakOnlyPrivate() const { return _streakOnlyPrivate.current(); }
+	[[nodiscard]] bool isStreakPinned(int64 dialogId) const { return _streakPinnedDialogs.contains(dialogId); }
+	void setStreakPinned(int64 dialogId, bool pinned);
+	void clearStreakPinned();
+	void bumpStreaksVersion();
+	[[nodiscard]] bool autoRejectSecretChats() const { return _autoRejectSecretChats.current(); }
+	[[nodiscard]] bool disableLinkPreviews() const { return _disableLinkPreviews.current(); }
+	[[nodiscard]] bool outgoingNoForwards() const { return _outgoingNoForwards.current(); }
 	[[nodiscard]] bool storyAutoHideEnabled() const { return _storyAutoHideEnabled.current(); }
 	[[nodiscard]] bool channelAutoBanEnabled() const { return _channelAutoBanEnabled.current(); }
 
@@ -694,6 +703,11 @@ public:
 	void setHideGiftsUi(bool val);
 	void setUnreadChatsFirst(bool val);
 	void setChatStreaksEnabled(bool val);
+	void setStreakMinDays(int val);
+	void setStreakOnlyPrivate(bool val);
+	void setAutoRejectSecretChats(bool val);
+	void setDisableLinkPreviews(bool val);
+	void setOutgoingNoForwards(bool val);
 	void setStoryAutoHideEnabled(bool val);
 	void setChannelAutoBanEnabled(bool val);
 
@@ -947,6 +961,12 @@ public:
 	[[nodiscard]] rpl::producer<bool> unreadChatsFirstValue() const { return _unreadChatsFirst.value(); }
 	[[nodiscard]] rpl::producer<bool> unreadChatsFirstChanges() const { return _unreadChatsFirst.changes(); }
 	[[nodiscard]] rpl::producer<bool> chatStreaksEnabledValue() const { return _chatStreaksEnabled.value(); }
+	[[nodiscard]] rpl::producer<int> streakMinDaysValue() const { return _streakMinDays.value(); }
+	[[nodiscard]] rpl::producer<bool> streakOnlyPrivateValue() const { return _streakOnlyPrivate.value(); }
+	[[nodiscard]] rpl::producer<int> streaksVersionValue() const { return _streaksVersion.value(); }
+	[[nodiscard]] rpl::producer<bool> autoRejectSecretChatsValue() const { return _autoRejectSecretChats.value(); }
+	[[nodiscard]] rpl::producer<bool> disableLinkPreviewsValue() const { return _disableLinkPreviews.value(); }
+	[[nodiscard]] rpl::producer<bool> outgoingNoForwardsValue() const { return _outgoingNoForwards.value(); }
 	[[nodiscard]] rpl::producer<bool> storyAutoHideEnabledValue() const { return _storyAutoHideEnabled.value(); }
 	[[nodiscard]] rpl::producer<bool> channelAutoBanEnabledValue() const { return _channelAutoBanEnabled.value(); }
 	[[nodiscard]] rpl::producer<int> storyPrivacyVersionChanges() const { return _storyPrivacyVersion.changes(); }
@@ -1114,6 +1134,13 @@ private:
 	rpl::variable<bool> _hideGiftsUi = false;
 	rpl::variable<bool> _unreadChatsFirst = false;
 	rpl::variable<bool> _chatStreaksEnabled = true;
+	rpl::variable<int> _streakMinDays = 2;
+	rpl::variable<bool> _streakOnlyPrivate = false;
+	std::unordered_set<int64> _streakPinnedDialogs;
+	rpl::variable<int> _streaksVersion = 0;
+	rpl::variable<bool> _autoRejectSecretChats = false;
+	rpl::variable<bool> _disableLinkPreviews = false;
+	rpl::variable<bool> _outgoingNoForwards = false;
 	rpl::variable<bool> _storyAutoHideEnabled = true;
 	rpl::variable<bool> _channelAutoBanEnabled = true;
 	std::unordered_set<int64> _savingExclusions;

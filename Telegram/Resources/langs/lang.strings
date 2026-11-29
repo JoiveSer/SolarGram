@@ -8786,7 +8786,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "solar_CategoryAppearance" = "Appearance";
 "solar_CategoryChats" = "Chats";
 "solar_CategoryOther" = "Other";
-"solar_CategoryGhostMode" = "Ghost Mode";
+"solar_CategoryGhostMode" = "Anonymous Controls";
 "solar_CategorySpy" = "Spy";
 "solar_CategoryFilters" = "Filters";
 "solar_CategoryCustomization" = "Customization";
@@ -8848,7 +8848,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "solar_SmoothScroll" = "Smooth Scroll";
 "solar_DisableNotificationsDelay" = "Disable Notify Delay";
 "solar_LocalPremium" = "Local Telegram Premium";
-"solar_DisplayGhostStatus" = "Display Ghost Mode Status";
+"solar_DisplayGhostStatus" = "Display Anonymous Status";
 "solar_CopyUsernameAsLink" = "Copy Username as Link";
 "solar_HideChannelReactions" = "Hide Reactions in Channels";
 "solar_HideGroupReactions" = "Hide Reactions in Groups";
@@ -9044,7 +9044,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "solar_KillApp" = "Kill App";
 "solar_LReadMessages" = "Read on Local";
 "solar_SReadMessages" = "Read on Server";
-"solar_GhostModeToggle" = "Ghost Mode";
+"solar_GhostModeToggle" = "Anonymous Controls";
 "solar_EnableGhostMode" = "Enable Ghost";
 "solar_DisableGhostMode" = "Disable Ghost";
 "solar_EnableGhostModeTray" = "Enable Ghost Mode";
@@ -9327,7 +9327,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "solar_FakeSupportWarning" = "Phishing alert: unverified account claiming to be Support. Official Telegram Support is always verified.";
 "solar_ConfirmExternalUrl" = "Open external link?\n\n{url}";
 "solar_MutualContact" = "Mutual";
-"solar_PerChatGhostMenu" = "Ghost Mode (5/5)";
+"solar_PerChatGhostMenu" = "Anonymous Controls (5/5)";
 "solar_GhostReadMessages" = "Read Messages";
 "solar_GhostReadStories" = "Read Stories";
 "solar_GhostSendTyping" = "Send Typing";
@@ -9364,10 +9364,28 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 // SolarGram v1.0.2 — Chat Streaks, Story Auto-Hide, Channel Auto-Ban Guard & Activity Radar
 "solar_ChatStreaks" = "Chat Streaks (Ogonyok)";
-"solar_ChatStreaksAbout" = "Locally tracks consecutive daily chats and displays a streak flame badge in the dialog list and profile.";
+"solar_ChatStreaksAbout" = "Locally tracks consecutive mutual daily chats and displays a streak flame badge in the dialog list and profile. Click a peer's streak in their profile to edit it as Admin.";
 "solar_ChatStreakProfileLabel" = "Chat Streak";
 "solar_ChatStreakDays" = "%1 days";
 "solar_ChatStreakDaysWithBest" = "%1 days (best: %2)";
+"solar_ChatStreakEmptyEdit" = "None (edit as Admin)";
+"solar_StreakEditTitle" = "Edit Chat Streak (Admin)";
+"solar_StreakCurrentPlaceholder" = "Current streak days (e.g. 100)";
+"solar_StreakBestPlaceholder" = "Best record days (optional)";
+"solar_StreakPinCheckbox" = "Pin / Freeze Streak (never expires)";
+"solar_StreakResetButton" = "Reset Streak";
+"solar_StreakSavedToast" = "Streak updated: %1 day(s)";
+"solar_StreakResetToast" = "Chat streak reset.";
+"solar_StreakManagerButton" = "Streaks Manager (Admin)";
+"solar_StreakOnlyPrivate" = "Track Streaks in Private Chats Only";
+"solar_StreakMinDays" = "Minimum Days for Flame Badge";
+"solar_EditStreakAction" = "Edit Streak (Admin)";
+"solar_AutoRejectSecretChats" = "Auto-Reject Secret Chats";
+"solar_AutoRejectSecretChatsAbout" = "Automatically discards incoming secret chat invitations on receipt (prevents E2EE session creation).";
+"solar_DisableLinkPreviews" = "Block Link Preview Lookups";
+"solar_DisableLinkPreviewsAbout" = "Prevents sending typing-time messages.getWebPagePreview RPCs to Telegram servers.";
+"solar_OutgoingNoForwards" = "Protect Outgoing Messages (NoForwards)";
+"solar_OutgoingNoForwardsAbout" = "Requests noforwards protection flag on outgoing messages where supported by Telegram.";
 "solar_StoryAutoHide" = "Auto-Hide My Stories (Blacklist)";
 "solar_StoryAutoHideAbout" = "Automatically adds blacklisted users to Disallow rules on your active stories via MTProto.";
 "solar_HideMyStoriesFromUser" = "Hide My Stories from User";

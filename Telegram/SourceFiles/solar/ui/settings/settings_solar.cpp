@@ -689,6 +689,27 @@ void BuildGhostDisplay(SectionBuilder &builder, SolarSectionBuilder &solar) {
 		.getter = &SolarSettings::displayGhostStatus,
 		.setter = &SolarSettings::setDisplayGhostStatus,
 	});
+	solar.addSettingToggle({
+		.id = u"solar/autoRejectSecretChats"_q,
+		.title = tr::solar_AutoRejectSecretChats(),
+		.getter = &SolarSettings::autoRejectSecretChats,
+		.setter = &SolarSettings::setAutoRejectSecretChats,
+	});
+	builder.addDividerText(tr::solar_AutoRejectSecretChatsAbout());
+	solar.addSettingToggle({
+		.id = u"solar/disableLinkPreviews"_q,
+		.title = tr::solar_DisableLinkPreviews(),
+		.getter = &SolarSettings::disableLinkPreviews,
+		.setter = &SolarSettings::setDisableLinkPreviews,
+	});
+	builder.addDividerText(tr::solar_DisableLinkPreviewsAbout());
+	solar.addSettingToggle({
+		.id = u"solar/outgoingNoForwards"_q,
+		.title = tr::solar_OutgoingNoForwards(),
+		.getter = &SolarSettings::outgoingNoForwards,
+		.setter = &SolarSettings::setOutgoingNoForwards,
+	});
+	builder.addDividerText(tr::solar_OutgoingNoForwardsAbout());
 	builder.addButton({
 		.id = u"solar/ghostModeHotkey"_q,
 		.title = tr::solar_GhostModeHotkey(),

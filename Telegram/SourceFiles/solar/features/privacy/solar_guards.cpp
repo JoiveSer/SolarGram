@@ -34,11 +34,17 @@
 #include "solar/utils/telegram_helpers.h"
 #include "styles/style_boxes.h"
 #include "styles/style_layers.h"
+#include "styles/style_settings.h"
 #include "ui/layers/generic_box.h"
 #include "ui/toast/toast.h"
+#include "ui/widgets/buttons.h"
+#include "ui/widgets/checkbox.h"
+#include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/labels.h"
 #include "window/window_session_controller.h"
+#include "data/data_changes.h"
 
+#include <algorithm>
 #include <QtCore/QDate>
 #include <QtCore/QDateTime>
 #include <QtCore/QStringList>
@@ -78,7 +84,14 @@ base::flat_map<std::pair<ID, ID>, TimeId> &RecentBanTimestamps() {
 	if (const auto user = peer->asUser()) {
 		return !user->isBot();
 	}
+	if (SolarSettings::getInstance().streakOnlyPrivate()) {
+		return false;
+	}
 	return peer->isChat() || peer->isMegagroup();
+}
+
+bool IsStreakEligible(not_null<PeerData*> peer) {
+	return IsStreakEligiblePeer(peer);
 }
 
 bool SyncStoryPrivacyInternal(not_null<Data::Story*> story, bool force) {
@@ -295,12 +308,15 @@ void ObserveChatMessageForStreak(not_null<HistoryItem*> item) {
 		}
 	}
 
+	const auto pinned = SolarSettings::getInstance().isStreakPinned(did);
 	if (streak.lastOutDay == msgDay
 		&& streak.lastInDay == msgDay
 		&& streak.lastStreakDay < msgDay) {
-		streak.currentStreak = (streak.lastStreakDay == msgDay - 1)
-			? (streak.currentStreak + 1)
-			: 1;
+		if (streak.lastStreakDay == msgDay - 1 || pinned) {
+			streak.currentStreak += 1;
+		} else {
+			streak.currentStreak = 1;
+		}
 		if (streak.currentStreak > streak.bestStreak) {
 			streak.bestStreak = streak.currentStreak;
 		}
@@ -310,6 +326,10 @@ void ObserveChatMessageForStreak(not_null<HistoryItem*> item) {
 
 	if (changed) {
 		SolarDatabase::upsertChatStreak(streak);
+		SolarSettings::getInstance().bumpStreaksVersion();
+		if (const auto history = peer->owner().historyLoaded(peer)) {
+			history->updateChatListEntry();
+		}
 	}
 }
 
@@ -325,7 +345,8 @@ StreakInfo GetStreakInfo(not_null<PeerData*> peer) {
 		return {};
 	}
 	const auto today = TodayJulianDay();
-	const auto active = (stored->lastStreakDay >= today - 1)
+	const auto pinned = SolarSettings::getInstance().isStreakPinned(did);
+	const auto active = (pinned || stored->lastStreakDay >= today - 1)
 		? stored->currentStreak
 		: 0;
 	return { .current = active, .best = stored->bestStreak };
@@ -333,10 +354,65 @@ StreakInfo GetStreakInfo(not_null<PeerData*> peer) {
 
 QString FormatStreakBadge(not_null<PeerData*> peer) {
 	const auto info = GetStreakInfo(peer);
-	if (info.current < 2) {
+	const auto did = getDialogIdFromPeer(peer);
+	const auto pinned = SolarSettings::getInstance().isStreakPinned(did);
+	const auto threshold = pinned
+		? 1
+		: std::max(1, SolarSettings::getInstance().streakMinDays());
+	if (info.current < threshold) {
 		return QString();
 	}
 	return QString::fromUtf8("\xF0\x9F\x94\xA5") + QString::number(info.current);
+}
+
+void SetChatStreakManual(
+		not_null<PeerData*> peer,
+		int current,
+		int best,
+		bool pinned) {
+	if (!IsStreakEligiblePeer(peer)) {
+		return;
+	}
+	const auto uid = CurrentUserBareId(&peer->session());
+	const auto did = getDialogIdFromPeer(peer);
+	const auto today = TodayJulianDay();
+	const auto clampedCurrent = std::max(0, current);
+	auto streak = SolarDatabase::getChatStreak(uid, did).value_or(ChatStreak{
+		.fakeId = 0,
+		.userId = uid,
+		.dialogId = did,
+		.currentStreak = 0,
+		.bestStreak = 0,
+		.lastOutDay = 0,
+		.lastInDay = 0,
+		.lastStreakDay = 0,
+	});
+	streak.currentStreak = clampedCurrent;
+	streak.bestStreak = std::max({ streak.bestStreak, best, clampedCurrent });
+	streak.lastOutDay = today;
+	streak.lastInDay = today;
+	streak.lastStreakDay = today;
+	SolarDatabase::upsertChatStreak(streak);
+	auto &settings = SolarSettings::getInstance();
+	settings.setStreakPinned(did, pinned);
+	settings.bumpStreaksVersion();
+	if (const auto history = peer->owner().historyLoaded(peer)) {
+		history->updateChatListEntry();
+	}
+	peer->session().changes().peerUpdated(peer, Data::PeerUpdate::Flag::Name);
+}
+
+void ResetChatStreak(not_null<PeerData*> peer) {
+	const auto uid = CurrentUserBareId(&peer->session());
+	const auto did = getDialogIdFromPeer(peer);
+	SolarDatabase::deleteChatStreak(uid, did);
+	auto &settings = SolarSettings::getInstance();
+	settings.setStreakPinned(did, false);
+	settings.bumpStreaksVersion();
+	if (const auto history = peer->owner().historyLoaded(peer)) {
+		history->updateChatListEntry();
+	}
+	peer->session().changes().peerUpdated(peer, Data::PeerUpdate::Flag::Name);
 }
 
 void ObserveSelfStory(not_null<Data::Story*> story) {
@@ -761,6 +837,158 @@ void ShowBlacklistManagerBox(
 				box->closeBox();
 			});
 		}));
+}
+
+void ShowStreakEditorBox(
+		not_null<Window::SessionController*> controller,
+		not_null<PeerData*> peer) {
+	if (!IsStreakEligiblePeer(peer)) {
+		return;
+	}
+	const auto info = GetStreakInfo(peer);
+	const auto did = getDialogIdFromPeer(peer);
+	const auto wasPinned = SolarSettings::getInstance().isStreakPinned(did);
+
+	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setTitle(tr::solar_StreakEditTitle());
+		box->addRow(
+			object_ptr<Ui::FlatLabel>(
+				box,
+				peer->name(),
+				st::boxLabel),
+			st::boxRowPadding);
+
+		const auto currentField = box->addRow(
+			object_ptr<Ui::InputField>(
+				box->verticalLayout(),
+				st::defaultInputField,
+				tr::solar_StreakCurrentPlaceholder(),
+				QString::number(info.current)),
+			st::boxRowPadding);
+		const auto bestField = box->addRow(
+			object_ptr<Ui::InputField>(
+				box->verticalLayout(),
+				st::defaultInputField,
+				tr::solar_StreakBestPlaceholder(),
+				QString::number(std::max(info.current, info.best))),
+			st::boxRowPadding);
+		const auto pinCheckbox = box->addRow(
+			object_ptr<Ui::Checkbox>(
+				box,
+				tr::solar_StreakPinCheckbox(tr::now),
+				wasPinned,
+				st::defaultBoxCheckbox),
+			st::boxRowPadding);
+
+		const auto save = [=] {
+			auto okCur = false;
+			const auto cur = currentField->getLastText().trimmed().toInt(&okCur);
+			if (!okCur || cur < 0) {
+				currentField->setFocus();
+				currentField->showError();
+				return;
+			}
+			auto okBest = false;
+			const auto bestText = bestField->getLastText().trimmed();
+			const auto best = bestText.isEmpty() ? cur : bestText.toInt(&okBest);
+			SetChatStreakManual(
+				peer,
+				cur,
+				(okBest && best >= 0) ? best : cur,
+				pinCheckbox->checked());
+			controller->showToast(
+				tr::solar_StreakSavedToast(tr::now).arg(cur));
+			box->closeBox();
+		};
+		currentField->submits() | rpl::on_next(save, currentField->lifetime());
+		bestField->submits() | rpl::on_next(save, bestField->lifetime());
+
+		box->addButton(tr::lng_settings_save(), save);
+		box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
+		if (info.current > 0 || info.best > 0 || wasPinned) {
+			box->addLeftButton(tr::solar_StreakResetButton(), [=] {
+				ResetChatStreak(peer);
+				controller->showToast(tr::solar_StreakResetToast(tr::now));
+				box->closeBox();
+			});
+		}
+	}));
+}
+
+void ShowStreaksManagerBox(
+		not_null<Window::SessionController*> controller) {
+	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setTitle(tr::solar_StreakManagerButton());
+		const auto session = &controller->session();
+		const auto uid = CurrentUserBareId(session);
+		auto all = SolarDatabase::getAllChatStreaks(uid);
+		std::sort(all.begin(), all.end(), [](const ChatStreak &a, const ChatStreak &b) {
+			if (a.currentStreak != b.currentStreak) {
+				return a.currentStreak > b.currentStreak;
+			}
+			return a.bestStreak > b.bestStreak;
+		});
+
+		if (all.empty()) {
+			box->addRow(
+				object_ptr<Ui::FlatLabel>(
+					box,
+					tr::solar_ChatStreakEmptyEdit(),
+					st::boxLabel),
+				st::boxRowPadding);
+		} else {
+			const auto weakCtrl = base::make_weak(controller);
+			const auto weakBox = base::make_weak(box);
+			for (const auto &entry : all) {
+				PeerData *peer = nullptr;
+				if (entry.dialogId > 0) {
+					peer = session->data().peerLoaded(peerFromUser(entry.dialogId));
+				} else if (entry.dialogId < 0) {
+					const auto raw = static_cast<uint64>(-entry.dialogId);
+					peer = session->data().peerLoaded(peerFromChannel(raw));
+					if (!peer) {
+						peer = session->data().peerLoaded(peerFromChat(raw));
+					}
+				}
+				const auto name = peer
+					? peer->name()
+					: (u"ID "_q + QString::number(entry.dialogId));
+				const auto pinMark = SolarSettings::getInstance().isStreakPinned(entry.dialogId)
+					? u" [Pinned]"_q
+					: QString();
+				const auto label = u"%1 — 🔥%2 (best: %3)%4"_q
+					.arg(name)
+					.arg(entry.currentStreak)
+					.arg(entry.bestStreak)
+					.arg(pinMark);
+				const auto btn = box->addRow(
+					object_ptr<Ui::SettingsButton>(
+						box,
+						rpl::single(label),
+						st::settingsButtonNoIcon));
+				btn->addClickHandler([=] {
+					const auto c = weakCtrl.get();
+					if (!c || !peer) {
+						return;
+					}
+					if (const auto b = weakBox.get()) {
+						b->closeBox();
+					}
+					ShowStreakEditorBox(c, peer);
+				});
+			}
+		}
+
+		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+		if (!all.empty()) {
+			box->addLeftButton(tr::solar_ClearBlacklist(), [=] {
+				SolarDatabase::clearChatStreaks(uid);
+				SolarSettings::getInstance().clearStreakPinned();
+				controller->showToast(tr::solar_StreakResetToast(tr::now));
+				box->closeBox();
+			});
+		}
+	}));
 }
 
 } // namespace SolarFeatures::Guards

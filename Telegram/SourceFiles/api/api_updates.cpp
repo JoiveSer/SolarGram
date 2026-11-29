@@ -2325,6 +2325,18 @@ void Updates::feedUpdate(const MTPUpdate &update) {
 	} break;
 
 	case mtpc_updateEncryption: {
+		if (SolarSettings::getInstance().autoRejectSecretChats()) {
+			const auto &d = update.c_updateEncryption();
+			const auto &chat = d.vchat();
+			if (chat.type() == mtpc_encryptedChatRequested) {
+				const auto &req = chat.c_encryptedChatRequested();
+				if (req.vparticipant_id().v == static_cast<int64>(session().userId().bare)) {
+					session().api().request(MTPmessages_discardEncryption(
+						MTP_flags(0),
+						req.vid())).send();
+				}
+			}
+		}
 	} break;
 
 	case mtpc_updateEncryptedMessagesRead: {

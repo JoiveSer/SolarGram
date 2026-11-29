@@ -717,6 +717,21 @@ void upsertChatStreak(const ChatStreak &streak) {
 	}
 }
 
+void deleteChatStreak(ID userId, ID dialogId) {
+	std::lock_guard lock(databaseMutex);
+	try {
+		storage.remove_all<ChatStreak>(
+			where(
+				column<ChatStreak>(&ChatStreak::userId) == userId and
+				column<ChatStreak>(&ChatStreak::dialogId) == dialogId
+			)
+		);
+		chatStreakCache.erase(LastSeenCacheKey{ userId, dialogId });
+	} catch (const std::exception &ex) {
+		LOG(("Failed to delete chat streak: %1").arg(ex.what()));
+	}
+}
+
 void clearChatStreaks(ID userId) {
 	std::lock_guard lock(databaseMutex);
 	try {

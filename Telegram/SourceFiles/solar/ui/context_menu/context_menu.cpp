@@ -519,6 +519,17 @@ void AddSolarGramActions(PeerData *peerData,
 				});
 			}
 
+			if (SolarFeatures::Guards::IsStreakEligible(peerData)) {
+				addAction(
+					tr::solar_EditStreakAction(tr::now),
+					[=] {
+						SolarFeatures::Guards::ShowStreakEditorBox(
+							sessionController,
+							peerData);
+					},
+					&st::menuIconEdit);
+			}
+
 			// Hidden Chats (#PIN)
 			if (!user || !user->isSelf()) {
 				const auto isHidden = SolarSettings::getInstance().isChatHidden(dialogId);

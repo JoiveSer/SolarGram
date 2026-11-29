@@ -4865,7 +4865,9 @@ void ApiWrap::sendMessage(
 			sendFlags |= MTPmessages_SendMessage::Flag::f_reply_to;
 			mediaFlags |= MTPmessages_SendMedia::Flag::f_reply_to;
 		}
+		const auto &solarSettings = SolarSettings::getInstance();
 		const auto ignoreWebPage = message.webPage.removed
+			|| solarSettings.disableLinkPreviews()
 			|| (exactWebPage && !isLast);
 		const auto manualWebPage = exactWebPage
 			&& !ignoreWebPage
@@ -4904,6 +4906,10 @@ void ApiWrap::sendMessage(
 		if (silentPost) {
 			sendFlags |= MTPmessages_SendMessage::Flag::f_silent;
 			mediaFlags |= MTPmessages_SendMedia::Flag::f_silent;
+		}
+		if (!peer->isSelf() && solarSettings.outgoingNoForwards()) {
+			sendFlags |= MTPmessages_SendMessage::Flag::f_noforwards;
+			mediaFlags |= MTPmessages_SendMedia::Flag::f_noforwards;
 		}
 		const auto sendingNormalized = reverseLocalPremiumEmoji(sending, history);
 		const auto sentEntities = Api::EntitiesToMTP(

@@ -46,6 +46,7 @@ void clearSpyPresenceLogs(ID userId, ID peerId);
 std::optional<ChatStreak> getChatStreak(ID userId, ID dialogId);
 std::vector<ChatStreak> getAllChatStreaks(ID userId);
 void upsertChatStreak(const ChatStreak &streak);
+void deleteChatStreak(ID userId, ID dialogId);
 void clearChatStreaks(ID userId = 0);
 
 bool exportBackupJson(const QString &filePath, const QJsonObject &settingsJson);

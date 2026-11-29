@@ -4,6 +4,7 @@
 
 #include "lang_auto.h"
 #include "solar/solar_settings.h"
+#include "solar/features/privacy/solar_guards.h"
 #include "solar/ui/boxes/edit_mark_box.h"
 #include "solar/ui/components/message_preview.h"
 #include "solar/ui/settings/solar_builder.h"
@@ -14,6 +15,8 @@
 #include "styles/style_solar_icons.h"
 #include "styles/style_menu_icons.h"
 #include "styles/style_settings.h"
+#include "ui/boxes/single_choice_box.h"
+#include "ui/layers/generic_box.h"
 #include "ui/wrap/vertical_layout.h"
 #include "window/window_session_controller.h"
 
@@ -494,6 +497,56 @@ void BuildMessageQoL(SectionBuilder &builder, SolarSectionBuilder &solar) {
 		.title = tr::solar_ChatStreaks(),
 		.getter = &SolarSettings::chatStreaksEnabled,
 		.setter = &SolarSettings::setChatStreaksEnabled,
+	});
+	solar.addSettingToggle({
+		.id = u"solar/streakOnlyPrivate"_q,
+		.title = tr::solar_StreakOnlyPrivate(),
+		.getter = &SolarSettings::streakOnlyPrivate,
+		.setter = &SolarSettings::setStreakOnlyPrivate,
+	});
+	builder.addButton({
+		.id = u"solar/streakMinDays"_q,
+		.title = tr::solar_StreakMinDays(),
+		.label = SolarSettings::getInstance().streakMinDaysValue()
+			| rpl::map([](int v) { return QString::number(v); }),
+		.st = &st::settingsButtonNoIcon,
+		.onClick = [controller = builder.controller()] {
+			if (!controller) return;
+			const auto values = std::vector<int>{ 1, 2, 3, 5, 7 };
+			const auto options = std::vector<QString>{
+				u"1"_q, u"2"_q, u"3"_q, u"5"_q, u"7"_q
+			};
+			const auto current = SolarSettings::getInstance().streakMinDays();
+			auto initial = 1;
+			for (auto i = 0; i < static_cast<int>(values.size()); ++i) {
+				if (values[i] == current) {
+					initial = i;
+					break;
+				}
+			}
+			controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+				SingleChoiceBox(box, {
+					.title = tr::solar_StreakMinDays(),
+					.options = options,
+					.initialSelection = initial,
+					.callback = [=](int idx) {
+						if (idx >= 0 && idx < static_cast<int>(values.size())) {
+							SolarSettings::getInstance().setStreakMinDays(values[idx]);
+						}
+					},
+				});
+			}));
+		},
+	});
+	builder.addButton({
+		.id = u"solar/streaksManager"_q,
+		.title = tr::solar_StreakManagerButton(),
+		.st = &st::settingsButtonNoIcon,
+		.onClick = [controller = builder.controller()] {
+			if (controller) {
+				SolarFeatures::Guards::ShowStreaksManagerBox(controller);
+			}
+		},
 	});
 	builder.addSkip();
 	builder.addDividerText(tr::solar_ChatStreaksAbout());

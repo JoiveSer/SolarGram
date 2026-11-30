@@ -90,10 +90,6 @@ base::flat_map<std::pair<ID, ID>, TimeId> &RecentBanTimestamps() {
 	return peer->isChat() || peer->isMegagroup();
 }
 
-bool IsStreakEligible(not_null<PeerData*> peer) {
-	return IsStreakEligiblePeer(peer);
-}
-
 bool SyncStoryPrivacyInternal(not_null<Data::Story*> story, bool force) {
 	const auto &settings = SolarSettings::getInstance();
 	if (!settings.storyAutoHideEnabled()
@@ -263,6 +259,10 @@ private:
 };
 
 } // namespace
+
+bool IsStreakEligible(not_null<PeerData*> peer) {
+	return IsStreakEligiblePeer(peer);
+}
 
 void ObserveChatMessageForStreak(not_null<HistoryItem*> item) {
 	if (!SolarSettings::getInstance().chatStreaksEnabled()) {

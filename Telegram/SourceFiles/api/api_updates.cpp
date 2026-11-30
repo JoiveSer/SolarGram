@@ -2331,7 +2331,7 @@ void Updates::feedUpdate(const MTPUpdate &update) {
 			if (chat.type() == mtpc_encryptedChatRequested) {
 				const auto &req = chat.c_encryptedChatRequested();
 				if (req.vparticipant_id().v == static_cast<int64>(session().userId().bare)) {
-					session().api().request(MTPmessages_discardEncryption(
+					session().api().request(MTPmessages_DiscardEncryption(
 						MTP_flags(0),
 						req.vid())).send();
 				}
